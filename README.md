@@ -1,394 +1,200 @@
-# Conciliación financiera automatizada \| Excel 365 y Power Query
+# Conciliación financiera | Power Query
 
-**Proyecto de portafolio · Análisis financiero · Automatización ·
-Calidad y trazabilidad de datos**
+> **Proyecto de análisis financiero y control operativo**  
+> **Tecnologías:** Excel · Power Query · Power BI (capa de visualización prevista)  
+> **Próximas etapas:** Python reproducible · agente de IA
 
-[Español](#español) · [Português](#português)
+## 1. La historia: del registro transaccional al control financiero
 
-------------------------------------------------------------------------
+Una operación aprobada no necesariamente significa que el dinero ya fue liquidado. Para el área financiera, la diferencia entre lo que se aprobó, lo que se liquidó y lo que todavía no encuentra correspondencia representa exposición, trabajo de investigación y riesgo de errores en el cierre.
 
-## Español
+Este proyecto nació para responder una pregunta concreta:
 
-### 1. Resumen del proyecto
+**¿Podemos demostrar, registro por registro y en términos monetarios, qué operaciones aprobadas encontraron su liquidación, cuáles siguen pendientes y qué movimientos requieren investigación?**
 
-Este proyecto desarrolla un proceso de conciliación financiera
-automatizada entre dos fuentes de información: operaciones registradas
-internamente y liquidaciones reportadas por adquirentes de tarjetas.
+El trabajo utiliza dos fuentes transaccionales —operaciones y liquidaciones— y construye un proceso de preparación, validación, cruce y clasificación. El objetivo no es solamente producir un total: es dejar evidencia del resultado y facilitar que los casos pendientes puedan rastrearse.
 
-La solución utiliza **Microsoft Excel 365 y Power Query** para importar,
-preparar, normalizar, agrupar y comparar los registros. El objetivo es
-identificar coincidencias exactas de forma controlada, separar
-operaciones pendientes y liquidaciones sin correspondencia, reconocer
-situaciones ambiguas y producir indicadores que ayuden a dimensionar el
-impacto financiero.
+![Flujo del proyecto](assets/01_flujo_proyecto.png)
 
-El caso fue construido con **datos sintéticos** para fines educativos y
-de portafolio. No representa información real de una empresa ni
-reproduce datos confidenciales.
+## 2. Preguntas de negocio que responde
 
-### 2. Problema de negocio
+| Pregunta de negocio | Qué permite decidir |
+|---|---|
+| ¿Cuántas operaciones fueron aprobadas? | Dimensionar el universo que debe controlarse. |
+| ¿Cuántas operaciones aprobadas encontraron una liquidación 1:1? | Medir el resultado efectivo de la conciliación. |
+| ¿Cuántas operaciones aprobadas continúan sin liquidación? | Priorizar la investigación de valores pendientes. |
+| ¿Cuál es el importe asociado a las operaciones pendientes? | Cuantificar la exposición financiera pendiente de aclaración. |
+| ¿Qué registros presentan coincidencias múltiples o duplicidades? | Separar los casos ambiguos que no deben resolverse automáticamente. |
+| ¿Cuántas liquidaciones no encontraron una operación? | Detectar movimientos que necesitan trazabilidad y análisis. |
+| ¿Cuál es la tasa de conciliación por cantidad y por importe? | Evaluar el proceso desde una perspectiva operativa y financiera. |
 
-En un proceso de pagos con tarjeta, los registros internos de una
-empresa deben contrastarse con las liquidaciones informadas por los
-adquirentes. Las diferencias pueden generar operaciones pendientes,
-liquidaciones sin operación identificada o coincidencias múltiples que
-requieren investigación.
+## 3. Cómo se construyó el proceso en Power Query
 
-Una conciliación basada únicamente en códigos coincidentes puede
-producir falsos positivos. Por eso, este proyecto utiliza una clave
-compuesta y clasifica los resultados según la cantidad de operaciones y
-liquidaciones asociadas.
+### Etapa 1 — Protección y preparación de las fuentes
 
-### 3. Objetivos
+Se parte de dos conjuntos de datos independientes:
 
--   Automatizar la preparación y comparación de dos fuentes financieras.
--   Estandarizar tipos de datos e identificadores antes de conciliar.
--   Auditar valores nulos, vacíos, errores y valores repetidos por
-    columna.
--   Agrupar registros por una clave compuesta antes de realizar el
-    cruce.
--   Identificar coincidencias 1:1, operaciones sin liquidación y
-    liquidaciones sin operación.
--   Separar los casos con múltiples operaciones o liquidaciones para
-    evitar confirmar cruces ambiguos.
--   Cuantificar importes conciliados, pendientes y asociados a
-    excepciones.
--   Mantener un flujo documentado y susceptible de actualización.
+- **Operaciones:** movimientos originados en el sistema transaccional.
+- **Liquidaciones:** movimientos reportados para el proceso de liquidación.
 
-### 4. Tecnologías y herramientas
+Los archivos originales se conservan como fuentes. La transformación se trabaja sobre consultas, evitando modificar directamente los datos de origen.
 
--   **Microsoft Excel 365** --- archivo de trabajo y presentación de
-    resultados.
--   **Power Query** --- extracción, transformación, agrupación,
-    combinación y cálculo de indicadores.
--   **Lenguaje M** --- lógica de transformación y reglas implementadas
-    en las consultas.
--   **GitHub** --- versionado y publicación de la documentación y los
-    artefactos del proyecto.
+### Etapa 2 — Normalización
 
-### 5. Arquitectura de las consultas
+Se estableció una capa de normalización para cada fuente:
 
-El libro contiene **14 consultas de Power Query**. Su flujo lógico es:
+- `Operacoes_Normalizadas`
+- `Liquidacoes_Normalizadas`
 
-``` text
-Stg_Operacoes ──> Operacoes_Normalizadas ──> Auditoria_Operacoes
-                         │
-                         └──> Operacoes_Agrupadas_Chave ──────┐
-                                                              │
-Stg_Liquidacoes ─> Liquidacoes_Normalizadas ─> Auditoria_Liquidacoes
-                         │                                    │
-                         └──> Liquidacoes_Agrupadas_Chave ────┤
-                                                              v
-                                                    Conciliacao_Agrupada
-                                                       │          │
-                                                       │          └─> Investigacao_Liquidacoes_Duplas
-                                                       v
-                                              Classificacao_Conciliacao
-                                                       │
-Operacoes_Agrupadas_Chave ──> Operacoes_Sem_Liquidacoes
-Liquidacoes_Agrupadas_Chave ─> Liquidacoes_Sem_Operacao
-                                                       │
-                                                       v
-                                               Indicadores_Conciliacao
-```
+El propósito es alinear los campos necesarios para comparar ambas bases: tipos de datos, fechas, identificadores, campos de tarjeta e importes. Esta capa separa la preparación de datos de las reglas de conciliación y facilita reproducir el proceso.
 
-**Inventario de consultas**
+### Etapa 3 — Calidad de datos
 
-  -----------------------------------------------------------------------
-  Consulta                            Responsabilidad
-  ----------------------------------- -----------------------------------
-  `Stg_Operacoes`                     Importación de la tabla de
-                                      operaciones desde el archivo
-                                      fuente.
+Antes de interpretar las diferencias, se revisa la calidad de los campos que intervienen en el cruce. El control considera, entre otros aspectos:
 
-  `Stg_Liquidacoes`                   Importación de la tabla de
-                                      liquidaciones desde el archivo
-                                      fuente.
+- valores nulos y errores;
+- consistencia de tipos y formatos;
+- duplicidades en identificadores;
+- registros con más de una coincidencia potencial.
 
-  `Operacoes_Normalizadas`            Ordena y filtra las operaciones con
-                                      estado `APROVADA`.
+**Decisión metodológica:** un código de autorización repetido no se considera suficiente para afirmar que dos registros representan la misma transacción. Los casos ambiguos se conservan para revisión, en lugar de forzar una coincidencia.
 
-  `Liquidacoes_Normalizadas`          Ordena los registros de
-                                      liquidación.
+### Etapa 4 — Cruce entre operaciones y liquidaciones
 
-  `Auditoria_Operacoes`               Perfil de calidad por columna de
-                                      las operaciones normalizadas.
+El cruce utiliza una **clave compuesta** construida con los campos disponibles en ambas fuentes:
 
-  `Auditoria_Liquidacoes`             Perfil de calidad por columna de
-                                      las liquidaciones normalizadas.
+- `COD_AUTORIZACAO`
+- `BIN_CARTAO`
+- `FINAL_CARTAO`
+- `DATA_OPERACAO` (fecha de compra/operación)
+- importe bruto de la operación (`VALOR_OPERACAO_BRUTO` / campo equivalente normalizado)
 
-  `Liquidacoes_Agrupadas_Chave`       Agrupa liquidaciones por los campos
-                                      de la clave y agrega cantidades e
-                                      importes.
+La lógica compara los atributos en conjunto. Esto reduce el riesgo de emparejar movimientos diferentes que compartan únicamente el código de autorización.
 
-  `Operacoes_Agrupadas_Chave`         Agrupa operaciones por los campos
-                                      de la clave y cuenta registros.
+![Lógica del cruce](assets/02_logica_cruce.png)
 
-  `Conciliacao_Agrupada`              Cruza las tablas agrupadas mediante
-                                      una unión izquierda.
+### Etapa 5 — Clasificación de resultados
 
-  `Operacoes_Sem_Liquidacoes`         Identifica claves de operaciones
-                                      sin correspondencia en
-                                      liquidaciones.
+El proceso separa los resultados en grupos que tienen significado operativo:
 
-  `Liquidacoes_Sem_Operacao`          Identifica claves de liquidaciones
-                                      sin correspondencia en operaciones.
+1. **Conciliadas 1:1:** una operación encuentra una única liquidación correspondiente.
+2. **Operaciones pendientes:** operaciones aprobadas que no encuentran liquidación asociada.
+3. **Excepciones:** casos con coincidencias múltiples o duplicidades que necesitan análisis.
+4. **Liquidaciones sin operación:** registros de liquidación para los que no se encuentra una operación correspondiente.
 
-  `Investigacao_Liquidacoes_Duplas`   Aísla casos donde la cantidad
-                                      agrupada de liquidaciones es igual
-                                      a dos.
+La separación es importante: una coincidencia ambigua no debe contarse como conciliación exitosa, y una liquidación sin operación no debe desaparecer del análisis.
 
-  `Classificacao_Conciliacao`         Clasifica los resultados según las
-                                      cantidades de operaciones y
-                                      liquidaciones.
+## 4. Resultados observados en el archivo de trabajo
 
-  `Indicadores_Conciliacao`           Consolida indicadores operativos y
-                                      financieros.
-  -----------------------------------------------------------------------
+Los siguientes valores proceden de la hoja de indicadores del archivo entregado `Proyecto_Conciliacion_Financiera.xlsx`. Los importes están expresados en reales brasileños (BRL).
 
-### 6. Criterio de conciliación
+| Indicador | Resultado |
+|---|---:|
+| Operaciones aprobadas | 50.930 |
+| Operaciones conciliadas 1:1 | 31.500 |
+| Operaciones pendientes | 18.930 |
+| Operaciones en excepción | 500 |
+| Valor total aprobado | R$ 25.296.865,39 |
+| Valor conciliado 1:1 | R$ 15.689.641,54 |
+| Valor pendiente | R$ 9.376.841,89 |
+| Valor en excepción | R$ 230.381,96 |
+| Liquidaciones sin operación | 7.500 |
+| Valor bruto de liquidaciones sin operación | R$ 4.035.525,06 |
+| Tasas de liquidaciones sin operación | R$ 88.933,71 |
+| Valor líquido de liquidaciones sin operación | R$ 3.946.591,35 |
 
-El cruce se realiza mediante una **clave compuesta** formada por:
+**Tasa de conciliación por cantidad:** 61,85%  
+**Tasa de conciliación financiera:** 62,02%
 
--   Código de autorización (`COD_AUTORIZACAO`).
--   BIN de la tarjeta (`BIN_CARTAO`).
--   Últimos dígitos de la tarjeta (`FINAL_CARTAO`).
--   Fecha de operación / compra (`DATA_OPERACAO` / `DATA_COMPRA`).
--   Importe bruto de la operación (`VALOR_OPERACAO_BRL` /
-    `VALOR_BRUTO_BRL`).
+![Resultados operativos](assets/03_resultados_operativos.png)
 
-La clasificación distingue:
+> **Lectura ejecutiva:** el archivo registra 18.930 operaciones aprobadas pendientes, asociadas a R$ 9,38 millones. Además, identifica 7.500 liquidaciones sin operación correspondiente por un valor bruto aproximado de R$ 4,04 millones. Son dos universos distintos de investigación y deben analizarse por separado.
 
--   `CONCILIADA_1_A_1`: una operación asociada a una liquidación.
--   `OPERACAO_SEM_LIQUIDACAO`: una operación sin liquidación.
--   `MULTIPLAS_OPERACOES_SEM_LIQUIDACAO`: varias operaciones sin
-    liquidación.
--   `MULTIPLAS_LIQUIDACOES`: una operación asociada a varias
-    liquidaciones.
--   `MULTIPLAS_OPERACOES`: varias operaciones asociadas a una
-    liquidación.
--   `MULTIPLAS_OPERACOES_E_LIQUIDACOES`: múltiples registros en ambos
-    lados.
--   `ERRO_CONTROLE_OPERACOES`: categoría prevista por la lógica cuando
-    la cantidad de operaciones es nula.
+### Nota sobre el alcance de las cifras
 
-Los casos múltiples no se presentan como conciliaciones 1:1 confirmadas;
-se mantienen identificados para revisión.
+Los indicadores anteriores son los valores exportados en el libro de trabajo adjunto. Las hojas de detalle permiten observar registros pendientes y listados de duplicidades, pero el archivo no contiene el código M completo ni el archivo PBIX. Por eso, este README documenta el método y los resultados disponibles, sin presentar el Excel como si fuera el código fuente íntegro de Power Query.
 
-### 7. Resultados e indicadores del archivo
+## 5. Qué valor aporta al negocio
 
-Los siguientes valores corresponden a la tabla de indicadores guardada
-en el libro Excel entregado:
+- **Visibilidad financiera:** convierte diferencias entre fuentes en importes cuantificables.
+- **Control operativo:** distingue conciliaciones válidas de pendientes y excepciones.
+- **Trazabilidad:** permite volver al detalle de los registros que requieren investigación.
+- **Calidad de decisión:** evita ocultar duplicidades o resolver automáticamente casos ambiguos.
+- **Reproducibilidad:** define reglas explícitas que pueden implementarse en otra tecnología y compararse contra una referencia común.
 
-  Indicador                                                Resultado
-  ---------------------------------------------- -------------------
-  Operaciones aprobadas                                       50.930
-  Operaciones devueltas                                        1.846
-  Operaciones canceladas                                       3.015
-  Operaciones rechazadas                                       4.209
-  Valor total aprobado                             R\$ 25.296.865,39
-  Operaciones conciliadas 1:1                                 31.500
-  Operaciones pendientes                                      18.930
-  Operaciones en excepción                                       500
-  Valor conciliado 1:1                             R\$ 15.689.641,54
-  Valor pendiente                                   R\$ 9.376.841,89
-  Valor en excepción                                  R\$ 230.381,96
-  Liquidaciones sin operación                                  7.500
-  Valor bruto de liquidaciones sin operación        R\$ 4.035.525,06
-  Tasas de liquidaciones sin operación                 R\$ 88.933,71
-  Valor líquido de liquidaciones sin operación      R\$ 3.946.591,35
-  Porcentaje de conciliación por cantidad                    61,85 %
-  Porcentaje de conciliación financiera                      62,02 %
+## 6. Próxima etapa: replicar el proceso en Python
 
-**Lectura de los indicadores:** el porcentaje por cantidad representa la
-proporción de operaciones aprobadas conciliadas 1:1 respecto del total
-de operaciones aprobadas. El porcentaje financiero compara el valor
-conciliado 1:1 con el valor total aprobado. Los importes pendientes y en
-excepción se muestran por separado.
+La siguiente fase consiste en reconstruir el mismo flujo en Python, manteniendo las mismas fuentes, reglas de normalización, clave compuesta y criterios de clasificación.
 
-### 8. Alcance y limitaciones técnicas conocidas
+La réplica no se considerará correcta solo porque el código se ejecute. Debe producir los mismos resultados que Power Query para los mismos datos y reglas.
 
--   La extracción del código M y la matriz de dependencias se realizaron
-    a partir del paquete Power Query del libro.
--   Las consultas `Stg_Operacoes` y `Stg_Liquidacoes` contienen rutas
-    locales absolutas de Windows para los archivos de origen. Para
-    actualizar el proceso en otro equipo, esas rutas deberán
-    configurarse para el entorno correspondiente.
--   `Operacoes_Normalizadas` filtra `STATUS_OPERACAO = "APROVADA"`.
-    `Liquidacoes_Normalizadas` ordena por fecha, pero el código extraído
-    no contiene un filtro equivalente por estado de liquidación.
--   La conciliación implementada compara fecha e importe bruto además de
-    los identificadores. Las diferencias de fecha o importe no se
-    clasifican en consultas específicas dentro de esta versión.
--   `Investigacao_Liquidacoes_Duplas` selecciona los grupos con
-    `QTD_LIQUIDACOES = 2`; no constituye por sí sola una resolución de
-    duplicados.
--   La matriz de dependencias es un análisis estático del código. No
-    certifica por sí sola la disponibilidad de las fuentes externas ni
-    la ejecución exitosa de una actualización en otro equipo.
--   Los indicadores documentados son los valores almacenados en el libro
-    revisado; deben recalcularse y validarse al cambiar los archivos de
-    origen.
+### Criterios de equivalencia
 
-### 9. Estructura de documentación
+| Control | Power Query | Python |
+|---|---|---|
+| Total de operaciones aprobadas | Referencia | Debe coincidir |
+| Conciliaciones 1:1 | Referencia | Debe coincidir |
+| Operaciones pendientes | Referencia | Debe coincidir |
+| Excepciones / duplicidades | Referencia | Debe coincidir |
+| Liquidaciones sin operación | Referencia | Debe coincidir |
+| Importes por clasificación | Referencia | Deben coincidir |
+| Tasa por cantidad y financiera | Referencia | Deben coincidir |
 
-``` text
+Se compararán tanto los totales como los identificadores de los registros clasificados en cada grupo. Así se evita que dos resultados agregados iguales oculten diferencias en el detalle.
+
+## 7. Visión futura: un agente de IA para ejecutar y explicar el proceso
+
+La tercera etapa será desarrollar un agente de IA que pueda asistir en la ejecución y explicación del proceso. La intención es que el agente:
+
+1. reciba los archivos de operaciones y liquidaciones;
+2. valide estructura, campos y calidad básica;
+3. ejecute el flujo de conciliación aprobado;
+4. genere indicadores y listados de excepciones;
+5. produzca un informe que explique los resultados y destaque los casos que requieren revisión humana.
+
+**El agente no debe inventar coincidencias ni sustituir los controles financieros.** Los casos ambiguos deben permanecer identificados como excepciones y requerir validación.
+
+Esta etapa es una evolución planificada; no se presenta como una funcionalidad ya implementada.
+
+## 8. Regla central del proyecto: mismos datos, mismas reglas, mismos resultados
+
+La arquitectura de las tres etapas se apoya en cuatro criterios:
+
+- **Exactitud:** las reglas de conciliación deben aplicarse de forma consistente.
+- **Rendimiento:** el flujo debe manejar volúmenes relevantes de datos de manera eficiente.
+- **Organización:** separar fuentes, normalización, controles y resultados.
+- **Reproducibilidad:** poder ejecutar el proceso nuevamente y explicar cómo se obtuvo cada indicador.
+
+El resultado de Power Query será la referencia de validación para Python y, posteriormente, para el agente de IA.
+
+## 9. Competencias demostradas
+
+- Preparación y transformación de datos con Power Query.
+- Integración de fuentes transaccionales.
+- Construcción de claves compuestas para conciliación.
+- Análisis de duplicidades y excepciones.
+- Conciliación operativa y cuantificación de impacto financiero.
+- Definición de indicadores de gestión.
+- Documentación de reglas de negocio y diseño de procesos reproducibles.
+
+## 10. Estructura sugerida del repositorio
+
+```text
 portfolio-analisis-financiero/
-├── README.md
-└── 01_Projeto_Conciliacao_Financeira/
-    ├── 01_Excel_Power_Query/
-    ├── 02_Codigo_M/
-    ├── 03_Documentacao/
-    ├── 04_Evidencias/
-    └── 05_Dashboard_Power_BI/
+└── conciliacion-financiera/
+    ├── README.md
+    ├── assets/
+    │   ├── 01_flujo_proyecto.png
+    │   ├── 02_logica_cruce.png
+    │   └── 03_resultados_operativos.png
+    ├── power-query/
+    │   └── documentacion-consultas.md
+    ├── python/                 # Próxima etapa
+    └── agente-ia/               # Etapa futura
 ```
 
-Los archivos de código e inventario deben publicarse en sus carpetas
-correspondientes. El libro Excel se publicará después de revisar las
-rutas, conexiones y posibles metadatos locales.
+## 11. Conclusión
 
-### 10. Próximas etapas
+Este proyecto transforma una tarea de comparación entre archivos en un proceso estructurado de control financiero. El foco está en responder preguntas de negocio, cuantificar el dinero pendiente de conciliación, identificar excepciones y mantener trazabilidad.
 
-1.  Documentar individualmente las 14 consultas y sus transformaciones.
-2.  Revisar las rutas de origen para facilitar la reproducción del
-    proceso.
-3.  Validar los resultados con casos de prueba y conciliaciones de
-    control.
-4.  Preparar evidencias visuales del flujo y de los indicadores.
-5.  Evaluar la construcción de un dashboard en Power BI.
-6.  Reproducir la lógica de conciliación en Python para comparar
-    resultados.
-
-### 11. Nota de independencia
-
-Proyecto independiente desarrollado con fines de aprendizaje y
-demostración profesional. Los nombres, registros e importes utilizados
-son sintéticos. No se incluyen datos de clientes, transacciones
-bancarias reales ni información confidencial de terceros.
-
-------------------------------------------------------------------------
-
-## Português
-
-### 1. Resumo do projeto
-
-Este projeto desenvolve um processo automatizado de conciliação
-financeira entre duas fontes de informação: operações registradas
-internamente e liquidações informadas pelas adquirentes de cartões.
-
-A solução utiliza **Microsoft Excel 365 e Power Query** para importar,
-preparar, padronizar, agrupar e comparar os registros. O objetivo é
-identificar correspondências exatas de forma controlada, separar
-operações pendentes e liquidações sem correspondência, reconhecer
-situações ambíguas e gerar indicadores para dimensionar o impacto
-financeiro.
-
-O estudo de caso utiliza **dados sintéticos**, exclusivamente para fins
-educacionais e de portfólio. Não representa informações reais de uma
-empresa nem reproduz dados confidenciais.
-
-### 2. Problema de negócio
-
-Em um processo de pagamentos com cartão, os registros internos de uma
-empresa precisam ser comparados com as liquidações informadas pelas
-adquirentes. As divergências podem gerar operações pendentes,
-liquidações sem operação identificada ou correspondências múltiplas que
-exigem investigação.
-
-Uma conciliação baseada apenas em códigos coincidentes pode gerar falsos
-positivos. Por isso, este projeto utiliza uma chave composta e
-classifica os resultados de acordo com a quantidade de operações e
-liquidações associadas.
-
-### 3. Objetivos
-
--   Automatizar a preparação e a comparação de duas fontes financeiras.
--   Padronizar tipos de dados e identificadores antes da conciliação.
--   Auditar valores nulos, vazios, erros e valores repetidos por coluna.
--   Agrupar registros por uma chave composta antes do cruzamento.
--   Identificar correspondências 1:1, operações sem liquidação e
-    liquidações sem operação.
--   Separar casos com múltiplas operações ou liquidações para evitar
-    confirmar cruzamentos ambíguos.
--   Quantificar valores conciliados, pendentes e associados a exceções.
--   Manter um fluxo documentado e passível de atualização.
-
-### 4. Tecnologias e ferramentas
-
--   **Microsoft Excel 365** --- arquivo de trabalho e apresentação dos
-    resultados.
--   **Power Query** --- extração, transformação, agrupamento, combinação
-    e cálculo de indicadores.
--   **Linguagem M** --- lógica de transformação e regras implementadas
-    nas consultas.
--   **GitHub** --- versionamento e publicação da documentação e dos
-    artefatos do projeto.
-
-### 5. Arquitetura das consultas
-
-A pasta de trabalho contém **14 consultas do Power Query**. O fluxo
-lógico está apresentado na seção em espanhol, e o inventário técnico
-identifica a responsabilidade de cada consulta.
-
-### 6. Critério de conciliação
-
-O cruzamento utiliza uma **chave composta** formada por código de
-autorização, BIN do cartão, últimos dígitos do cartão, data da
-operação/compra e valor bruto.
-
-A classificação diferencia correspondências 1:1, operações sem
-liquidação, liquidações sem operação e grupos com múltiplas operações ou
-liquidações. Os casos múltiplos permanecem identificados para análise,
-sem serem tratados como conciliações 1:1 confirmadas.
-
-### 7. Resultados e indicadores
-
-Os indicadores armazenados na pasta de trabalho revisada incluem:
-
--   **50.930** operações aprovadas.
--   **31.500** operações conciliadas 1:1.
--   **18.930** operações pendentes.
--   **500** operações em exceção.
--   **R\$ 25.296.865,39** em valor total aprovado.
--   **R\$ 15.689.641,54** em valor conciliado 1:1.
--   **R\$ 9.376.841,89** em valor pendente.
--   **R\$ 230.381,96** em valor em exceção.
--   **7.500** liquidações sem operação correspondente.
--   **61,85 %** de conciliação por quantidade.
--   **62,02 %** de conciliação financeira.
-
-Os valores são os resultados armazenados no arquivo Excel analisado e
-devem ser recalculados quando as fontes forem atualizadas.
-
-### 8. Limitações técnicas conhecidas
-
--   As consultas de origem utilizam caminhos locais absolutos do
-    Windows, que precisam ser configurados para outro ambiente.
--   A consulta de operações normalizadas filtra o status `APROVADA`; a
-    consulta de liquidações normalizadas não apresenta filtro
-    equivalente por status no código extraído.
--   A conciliação compara identificadores, data e valor bruto.
-    Diferenças de data ou valor não são classificadas em consultas
-    específicas nesta versão.
--   A consulta de investigação de liquidações duplicadas seleciona
-    grupos com quantidade igual a dois; isso não representa,
-    isoladamente, a confirmação de duplicidade.
--   O inventário de dependências é uma análise estática do código e não
-    comprova a atualização bem-sucedida em outro computador.
-
-### 9. Próximas etapas
-
-1.  Documentar individualmente as 14 consultas.
-2.  Revisar os caminhos das fontes para facilitar a reprodutibilidade.
-3.  Validar os resultados com casos de teste e controles.
-4.  Preparar evidências visuais do processo e dos indicadores.
-5.  Avaliar a criação de um dashboard no Power BI.
-6.  Reproduzir a lógica de conciliação em Python e comparar os
-    resultados.
-
-### 10. Independência do projeto
-
-Projeto independente desenvolvido para aprendizado e demonstração
-profissional. Os nomes, registros e valores são sintéticos. Não são
-utilizados dados de clientes, transações bancárias reais ou informações
-confidenciais de terceiros.
+La evolución hacia Python y un agente de IA permitirá evaluar no solo la automatización, sino también la consistencia de los resultados entre tecnologías. **La condición de éxito será que las tres implementaciones respeten las mismas reglas y lleguen al mismo resultado, tanto en los indicadores como en el detalle de los registros.**
