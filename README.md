@@ -11,7 +11,7 @@ Este proyecto nació para responder una pregunta concreta:
 El trabajo utiliza dos fuentes transaccionales —operaciones y liquidaciones— y construye un proceso de preparación, validación, cruce y clasificación. El objetivo no es solamente producir un total: es dejar evidencia del resultado y facilitar que los casos pendientes puedan rastrearse.
 
 Flujo del proyecto
-
+![Flujo del proyecto](./01_Projeto_Conciliacao_Financeira/images/01_flujo_proyecto.png)
 2. Preguntas de negocio que responde
    Pregunta de negocio	Qué permite decidir
    ¿Cuántas operaciones fueron aprobadas?	Dimensionar el universo que debe controlarse.
@@ -55,7 +55,7 @@ importe bruto de la operación (VALOR_OPERACAO_BRUTO / campo equivalente normali
 La lógica compara los atributos en conjunto. Esto reduce el riesgo de emparejar movimientos diferentes que compartan únicamente el código de autorización.
 
 Lógica del cruce
-
+![Lógica del cruce](./01_Projeto_Conciliacao_Financeira/images/02_logica_cruce.png)
 Etapa 5 — Clasificación de resultados
 El proceso separa los resultados en grupos que tienen significado operativo:
 
@@ -83,7 +83,7 @@ Tasa de conciliación por cantidad: 61,85%
 Tasa de conciliación financiera: 62,02%
 
 Resultados operativos
-
+![Resultados operativos](./01_Projeto_Conciliacao_Financeira/images/03_resultados_operativos.png)
 Lectura ejecutiva: el archivo registra 18.930 operaciones aprobadas pendientes, asociadas a R$ 9,38 millones. Además, identifica 7.500 liquidaciones sin operación correspondiente por un valor bruto aproximado de R$ 4,04 millones. Son dos universos distintos de investigación y deben analizarse por separado.
 
 Nota sobre el alcance de las cifras
