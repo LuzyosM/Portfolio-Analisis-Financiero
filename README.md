@@ -12,6 +12,7 @@ El trabajo utiliza dos fuentes transaccionales —operaciones y liquidaciones—
 
 Flujo del proyecto
 ![Flujo del proyecto](./01_Projeto_Conciliacao_Financeira/images/01_flujo_proyecto.png)
+
 2. Preguntas de negocio que responde
    Pregunta de negocio	Qué permite decidir
    ¿Cuántas operaciones fueron aprobadas?	Dimensionar el universo que debe controlarse.
@@ -21,6 +22,7 @@ Flujo del proyecto
    ¿Qué registros presentan coincidencias múltiples o duplicidades?	Separar los casos ambiguos que no deben resolverse automáticamente.
    ¿Cuántas liquidaciones no encontraron una operación?	Detectar movimientos que necesitan trazabilidad y análisis.
    ¿Cuál es la tasa de conciliación por cantidad y por importe?	Evaluar el proceso desde una perspectiva operativa y financiera.
+
 3. Cómo se construyó el proceso en Power Query
    Etapa 1 — Protección y preparación de las fuentes
    Se parte de dos conjuntos de datos independientes:
@@ -36,12 +38,9 @@ Liquidacoes_Normalizadas
 El propósito es alinear los campos necesarios para comparar ambas bases: tipos de datos, fechas, identificadores, campos de tarjeta e importes. Esta capa separa la preparación de datos de las reglas de conciliación y facilita reproducir el proceso.
 
 Etapa 3 — Calidad de datos
-Antes de interpretar las diferencias, se revisa la calidad de los campos que intervienen en el cruce. El control considera, entre otros aspectos:
-
-valores nulos y errores;
-consistencia de tipos y formatos;
-duplicidades en identificadores;
-registros con más de una coincidencia potencial.
+Antes de interpretar las diferencias, se revisa la calidad de los campos que intervienen en el cruce. 
+El control considera, entre otros aspectos:valores nulos y errores;consistencia de tipos y formatos;
+duplicidades en identificadores;registros con más de una coincidencia potencial.
 Decisión metodológica: un código de autorización repetido no se considera suficiente para afirmar que dos registros representan la misma transacción. Los casos ambiguos se conservan para revisión, en lugar de forzar una coincidencia.
 
 Etapa 4 — Cruce entre operaciones y liquidaciones
@@ -64,6 +63,7 @@ Operaciones pendientes: operaciones aprobadas que no encuentran liquidación aso
 Excepciones: casos con coincidencias múltiples o duplicidades que necesitan análisis.
 Liquidaciones sin operación: registros de liquidación para los que no se encuentra una operación correspondiente.
 La separación es importante: una coincidencia ambigua no debe contarse como conciliación exitosa, y una liquidación sin operación no debe desaparecer del análisis.
+
 4. Resultados observados en el archivo de trabajo
    Los siguientes valores proceden de la hoja de indicadores del archivo entregado Proyecto_Conciliacion_Financiera.xlsx. Los importes están expresados en reales brasileños (BRL).
 Indicador	Resultado
@@ -84,16 +84,21 @@ Tasa de conciliación financiera: 62,02%
 
 Resultados operativos
 ![Resultados operativos](./01_Projeto_Conciliacao_Financeira/images/03_resultados_operativos.png)
-Lectura ejecutiva: el archivo registra 18.930 operaciones aprobadas pendientes, asociadas a R$ 9,38 millones. Además, identifica 7.500 liquidaciones sin operación correspondiente por un valor bruto aproximado de R$ 4,04 millones. Son dos universos distintos de investigación y deben analizarse por separado.
+
+Lectura ejecutiva: el archivo registra 18.930 operaciones aprobadas pendientes,asociadas a R$ 9,38 millones. 
+Además, identifica 7.500 liquidaciones sin operación correspondiente por un valor bruto aproximado de R$ 4,04 millones. 
+Son dos universos distintos de investigación y deben analizarse por separado.
 
 Nota sobre el alcance de las cifras
 Los indicadores anteriores son los valores exportados en el libro de trabajo adjunto. Las hojas de detalle permiten observar registros pendientes y listados de duplicidades, pero el archivo no contiene el código M completo ni el archivo PBIX. Por eso, este README documenta el método y los resultados disponibles, sin presentar el Excel como si fuera el código fuente íntegro de Power Query.
+
 5. Qué valor aporta al negocio
    Visibilidad financiera: convierte diferencias entre fuentes en importes cuantificables.
    Control operativo: distingue conciliaciones válidas de pendientes y excepciones.
    Trazabilidad: permite volver al detalle de los registros que requieren investigación.
    Calidad de decisión: evita ocultar duplicidades o resolver automáticamente casos ambiguos.
    Reproducibilidad: define reglas explícitas que pueden implementarse en otra tecnología y compararse contra una referencia común.
+
 6. Próxima etapa: replicar el proceso en Python
    La siguiente fase consiste en reconstruir el mismo flujo en Python, manteniendo las mismas fuentes, reglas de normalización, clave compuesta y criterios de clasificación.
 La réplica no se considerará correcta solo porque el código se ejecute. Debe producir los mismos resultados que Power Query para los mismos datos y reglas.
@@ -108,6 +113,7 @@ Liquidaciones sin operación	Referencia	Debe coincidir
 Importes por clasificación	Referencia	Deben coincidir
 Tasa por cantidad y financiera	Referencia	Deben coincidir
 Se compararán tanto los totales como los identificadores de los registros clasificados en cada grupo. Así se evita que dos resultados agregados iguales oculten diferencias en el detalle.
+
 7. Visión futura: un agente de IA para ejecutar y explicar el proceso
    La tercera etapa será desarrollar un agente de IA que pueda asistir en la ejecución y explicación del proceso. La intención es que el agente:
 reciba los archivos de operaciones y liquidaciones;
@@ -118,6 +124,7 @@ produzca un informe que explique los resultados y destaque los casos que requier
 El agente no debe inventar coincidencias ni sustituir los controles financieros. Los casos ambiguos deben permanecer identificados como excepciones y requerir validación.
 
 Esta etapa es una evolución planificada; no se presenta como una funcionalidad ya implementada.
+
 8. Regla central del proyecto: mismos datos, mismas reglas, mismos resultados
    La arquitectura de las tres etapas se apoya en cuatro criterios:
 Exactitud: las reglas de conciliación deben aplicarse de forma consistente.
@@ -125,6 +132,7 @@ Rendimiento: el flujo debe manejar volúmenes relevantes de datos de manera efic
 Organización: separar fuentes, normalización, controles y resultados.
 Reproducibilidad: poder ejecutar el proceso nuevamente y explicar cómo se obtuvo cada indicador.
 El resultado de Power Query será la referencia de validación para Python y, posteriormente, para el agente de IA.
+
 9. Competencias demostradas
    Preparación y transformación de datos con Power Query.
    Integración de fuentes transaccionales.
@@ -133,6 +141,7 @@ El resultado de Power Query será la referencia de validación para Python y, po
    Conciliación operativa y cuantificación de impacto financiero.
    Definición de indicadores de gestión.
    Documentación de reglas de negocio y diseño de procesos reproducibles.
+
 10. Estructura sugerida del repositorio
     Portfolio-Analisis-Financiero/
     ├── README.md
@@ -141,6 +150,7 @@ El resultado de Power Query será la referencia de validación para Python y, po
     ├── 01_flujo_proyecto.png
     ├── 02_logica_cruce.png
     └── 03_resultados_operativos.png
+
 11. Conclusión
     Este proyecto transforma una tarea de comparación entre archivos en un proceso estructurado de control financiero. El foco está en responder preguntas de negocio, cuantificar el dinero pendiente de conciliación, identificar excepciones y mantener trazabilidad.
 La evolución hacia Python y un agente de IA permitirá evaluar no solo la automatización, sino también la consistencia de los resultados entre tecnologías. La condición de éxito será que las tres implementaciones respeten las mismas reglas y lleguen al mismo resultado, tanto en los indicadores como en el detalle de los registros.
